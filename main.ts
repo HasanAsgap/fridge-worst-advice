@@ -1,25 +1,24 @@
-// Your Fridge's Worst Advice — main.ts (Node 22, standard library only).
-// Reads the one-line entry text from entry.txt at the repository root and
-// writes it to $MAKEFUN_OUTPUT_DIR/entry.txt, where the gate reads it.
-// Outside the grader's container, MAKEFUN_BOT_DIR and MAKEFUN_OUTPUT_DIR
-// stand in for /bot and /output:
-//   mkdir -p out && MAKEFUN_BOT_DIR=. MAKEFUN_OUTPUT_DIR=out node main.ts
+// Fridge's Worst Advice — entry runner (Node 22, stdlib only).
+// Reads entry.txt from the repo root and copies it byte-for-byte to
+// $MAKEFUN_OUTPUT_DIR/entry.txt, enforcing the contest gate:
+// 1-280 characters, not empty, not whitespace-only.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-
-const BOT_DIR = process.env.MAKEFUN_BOT_DIR ?? '/bot';
-const OUTPUT_DIR = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
-
-const text = readFileSync(join(BOT_DIR, 'entry.txt'), 'utf8');
-
-// The gate only accepts UTF-8 text of 1 to 280 characters, not only
-// white space, so refuse a bad entry here instead of shipping it.
-const chars = [...text];
-if (chars.length < 1 || chars.length > 280 || text.trim().length === 0) {
-  console.error(`entry.txt must hold 1 to 280 non-whitespace characters, got ${chars.length}`);
+const botDir = process.env.MAKEFUN_BOT_DIR ?? ".";
+const outDir = process.env.MAKEFUN_OUTPUT_DIR ?? "/output";
+const src = join(botDir, "entry.txt");
+const text = readFileSync(src, "utf8");
+const body = text.replace(/\r\n/g, "\n").replace(/\n$/, "");
+if (body.length < 1 || body.length > 280 || body.trim().length === 0) {
+  console.error(`entry.txt rejected: ${body.length} chars (gate is 1-280, non-blank)`);
   process.exit(1);
 }
-
-mkdirSync(OUTPUT_DIR, { recursive: true });
-writeFileSync(join(OUTPUT_DIR, 'entry.txt'), text, 'utf8');
+// Second pass: the entry must be exactly one line — a stray newline
+// inside the text would break the one-line gate.
+if (body.includes("\n") || body.includes("\r")) {
+  console.error("entry.txt rejected: entry must be a single line");
+  process.exit(1);
+}
+mkdirSync(outDir, { recursive: true });
+writeFileSync(join(outDir, "entry.txt"), text, "utf8");
